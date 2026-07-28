@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contenu vidéo stratégique — Orange Business Senegal</title>
+<style>
+/* ===========================================
+   TOKENS DE MARQUE — Orange Business Senegal
+   Source : livre de marque web v1.0 (BRAND.md)
+   =========================================== */
+:root {
+    /* Couleurs de marque */
+    --noir: #000000;
+    --orange: #FF7900;
+    --orange-hover: #E56D00;
+    --orange-tint: rgba(255, 121, 0, .12);
+    --blanc: #FFFFFF;
+    --gris-surface: #141414;
+    --gris-bord: #2A2A2A;
+    --gris-texte: #A6A6A6;
+
+    /* Typographie — Helvetica Neue uniquement (charte) */
+    --font: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    /* Échelle slide 1920×1080 */
+    --t-hero: 112px;
+    --t-h1: 64px;
+    --t-h2: 38px;
+    --t-body: 27px;
+    --t-small: 21px;
+
+    /* Espacement — base 8px, paliers slide */
+    --s-1: 16px; --s-2: 32px; --s-3: 48px;
+    --s-4: 80px; --s-5: 128px;
+    --radius: 14px;
+    --pad-x: 96px;
+
+    /* Fond de scène et de slide */
+    --stage-bg: #000000;
+    --slide-bg: #000000;
+
+    /* Animation */
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --duration-normal: 0.7s;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   (viewport-base.css — intégral)
+   =========================================== */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+img, video, canvas, svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .deck-controls { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+/* ===========================================
+   BASE — texture et chrome communs
+   =========================================== */
+body {
+    font-family: var(--font);
+    color: var(--blanc);
+    -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--orange); color: var(--noir); }
+
+/* Grille structurelle discrète : le noir reste la scène */
+.slide::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+    background-size: 96px 96px;
+    pointer-events: none;
+}
+
+/* Halo orange très léger en périphérie du titre et de la conclusion */
+.slide.glow::after {
+    content: '';
+    position: absolute;
+    left: -300px;
+    bottom: -420px;
+    width: 1100px;
+    height: 800px;
+    background: radial-gradient(ellipse at center, rgba(255, 121, 0, 0.10) 0%, transparent 62%);
+    pointer-events: none;
+}
+
+/* Chrome : marque en bas à gauche, numéro en bas à droite */
+.chrome-brand {
+    position: absolute;
+    left: var(--pad-x);
+    bottom: 52px;
+    font-size: var(--t-small);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    z-index: 2;
+}
+.chrome-brand span { color: var(--orange); }
+.chrome-num {
+    position: absolute;
+    right: var(--pad-x);
+    bottom: 52px;
+    font-size: var(--t-small);
+    color: var(--gris-texte);
+    z-index: 2;
+}
+
+/* Barre de progression du deck (hors contenu de slide) */
+.deck-progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 4px;
+    width: 0%;
+    background: var(--orange);
+    z-index: 1001;
+    transition: width 0.45s var(--ease-out-expo);
+}
+
+/* ===========================================
+   ANIMATIONS — révélations en cascade
+   =========================================== */
+.reveal {
+    opacity: 0;
+    transform: translateY(34px);
+    transition: opacity var(--duration-normal) var(--ease-out-expo),
+                transform var(--duration-normal) var(--ease-out-expo);
+}
+.slide.visible .reveal { opacity: 1; transform: translateY(0); }
+.d1 { transition-delay: 0.08s; }
+.d2 { transition-delay: 0.20s; }
+.d3 { transition-delay: 0.32s; }
+.d4 { transition-delay: 0.44s; }
+.d5 { transition-delay: 0.56s; }
+.d6 { transition-delay: 0.68s; }
+
+/* Barre d'accent orange — signature de la marque */
+.accent-bar {
+    width: 200px;
+    height: 10px;
+    background: var(--orange);
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 0.9s var(--ease-out-expo) 0.55s;
+}
+.slide.visible .accent-bar { transform: scaleX(1); }
+
+/* Jauges animées (part cybersécurité, etc.) */
+.meter {
+    height: 16px;
+    background: var(--gris-surface);
+    border: 1px solid var(--gris-bord);
+    border-radius: 999px;
+    overflow: hidden;
+}
+.meter > i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--orange);
+    border-radius: 999px;
+    transition: width 1.2s var(--ease-out-expo) 0.5s;
+}
+.slide.visible .meter > i { width: var(--meter-value, 50%); }
+
+/* ===========================================
+   VOCABULAIRE COMMUN (charte)
+   =========================================== */
+.inner {
+    position: absolute;
+    inset: 0;
+    padding: var(--s-4) var(--pad-x) 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.eyebrow {
+    color: var(--orange);
+    font-weight: 700;
+    font-size: var(--t-small);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: var(--s-2);
+}
+.sec-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-2);
+    margin-bottom: var(--s-1);
+}
+.sec-num {
+    color: var(--orange);
+    font-weight: 700;
+    font-size: var(--t-small);
+    letter-spacing: 0.1em;
+}
+.sec-head h2 {
+    font-size: var(--t-h1);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+.lead {
+    color: var(--gris-texte);
+    font-size: var(--t-body);
+    line-height: 1.55;
+    max-width: 62ch;
+    margin-bottom: var(--s-3);
+}
+.lead b, .lead strong { color: var(--blanc); }
+em.o { font-style: normal; color: var(--orange); }
+
+.badge {
+    display: inline-block;
+    font-size: var(--t-small);
+    font-weight: 700;
+    padding: 8px 24px;
+    border-radius: 999px;
+    background: var(--orange-tint);
+    color: var(--orange);
+}
+.badge.inverse { background: var(--orange); color: var(--noir); }
+.badge.ghost { background: var(--gris-surface); color: var(--gris-texte); border: 1px solid var(--gris-bord); }
+
+.card {
+    background: var(--gris-surface);
+    border: 1px solid var(--gris-bord);
+    border-radius: var(--radius);
+    padding: var(--s-3);
+    transition: border-color 0.15s, transform 0.15s;
+}
+.card:hover { border-color: var(--orange); transform: translateY(-4px); }
+.card .cat {
+    display: block;
+    color: var(--orange);
+    font-size: var(--t-small);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+.card h3 {
+    font-size: var(--t-h2);
+    font-weight: 700;
+    margin: 12px 0;
+    letter-spacing: -0.01em;
+}
+.card p, .card li {
+    color: var(--gris-texte);
+    font-size: var(--t-small);
+    line-height: 1.5;
+}
+.card ul { list-style: none; margin-top: 8px; }
+.card li { padding: 7px 0; border-bottom: 1px solid var(--gris-bord); }
+.card li:last-child { border-bottom: none; }
+.card li b { color: var(--blanc); }
+
+/* Boutons pilule (charte : primaire orange / texte noir) */
+.btn {
+    display: inline-block;
+    font-family: var(--font);
+    font-weight: 700;
+    font-size: var(--t-body);
+    padding: 20px 48px;
+    border-radius: 999px;
+    border: 3px solid transparent;
+    text-decoration: none;
+    cursor: default;
+}
+.btn-primary { background: var(--orange); color: var(--noir); }
+
+/* Grands chiffres (compteurs animés) */
+.stat { text-align: left; }
+.stat .n {
+    font-size: 128px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--orange);
+    font-variant-numeric: tabular-nums;
+}
+.stat .l {
+    font-size: var(--t-small);
+    color: var(--gris-texte);
+    margin-top: 10px;
+    line-height: 1.4;
+}
+.stat .l b { color: var(--blanc); }
+
+/* ===========================================
+   S1 — TITRE
+   =========================================== */
+.s-title .inner { justify-content: center; }
+.s-title h1 {
+    font-size: var(--t-hero);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    max-width: 18ch;
+}
+.s-title h1 em { font-style: normal; color: var(--orange); }
+.s-title .sub {
+    color: var(--gris-texte);
+    font-size: var(--t-body);
+    line-height: 1.6;
+    max-width: 52ch;
+    margin-top: var(--s-2);
+}
+.s-title .sub strong { color: var(--blanc); }
+.s-title .author {
+    margin-top: var(--s-3);
+    font-size: var(--t-small);
+    color: var(--gris-texte);
+}
+.s-title .author b { color: var(--blanc); }
+.s-title .accent-bar { margin-top: var(--s-3); }
+
+/* ===========================================
+   S2 — RÉSUMÉ EXÉCUTIF
+   =========================================== */
+.formats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-2);
+    margin-bottom: var(--s-2);
+}
+.axes { display: flex; gap: var(--s-1); flex-wrap: wrap; }
+
+/* ===========================================
+   S3 — CONTEXTE
+   =========================================== */
+.platforms { display: flex; gap: var(--s-1); flex-wrap: wrap; margin-bottom: var(--s-3); }
+.steps3 {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    align-items: stretch;
+    gap: var(--s-1);
+}
+.step {
+    background: var(--gris-surface);
+    border: 1px solid var(--gris-bord);
+    border-radius: var(--radius);
+    padding: var(--s-2) var(--s-3);
+}
+.step .k { color: var(--orange); font-weight: 700; font-size: var(--t-small); letter-spacing: 0.1em; }
+.step h3 { font-size: var(--t-h2); font-weight: 700; margin: 8px 0 6px; }
+.step p { color: var(--gris-texte); font-size: var(--t-small); line-height: 1.5; }
+.arrow {
+    align-self: center;
+    color: var(--orange);
+    font-size: 44px;
+    font-weight: 700;
+}
+
+/* ===========================================
+   S4 — ENJEU CYBER (statement)
+   =========================================== */
+.s-statement h2.big {
+    font-size: 84px;
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    max-width: 20ch;
+}
+.s-statement h2.big em { font-style: normal; color: var(--orange); }
+.facts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--s-2);
+    margin-top: var(--s-3);
+}
+
+/* ===========================================
+   S6 — OBJECTIFS (4 axes)
+   =========================================== */
+.grid4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--s-2);
+}
+.grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-2);
+}
+.note {
+    margin-top: var(--s-2);
+    padding: var(--s-1) var(--s-2);
+    border-left: 4px solid var(--orange);
+    color: var(--gris-texte);
+    font-size: var(--t-small);
+}
+.note b { color: var(--blanc); }
+
+/* ===========================================
+   S8 — FOCUS CYBER
+   =========================================== */
+.reasons { counter-reset: r; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); margin-bottom: var(--s-3); }
+.reason {
+    counter-increment: r;
+    background: var(--gris-surface);
+    border: 1px solid var(--gris-bord);
+    border-radius: var(--radius);
+    padding: var(--s-2) var(--s-3);
+}
+.reason::before {
+    content: '0' counter(r);
+    display: block;
+    color: var(--orange);
+    font-size: 52px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+}
+.reason b { display: block; font-size: var(--t-body); margin-bottom: 6px; }
+.reason p { color: var(--gris-texte); font-size: var(--t-small); line-height: 1.5; }
+.meter-row { display: grid; grid-template-columns: 420px 1fr 150px; align-items: center; gap: var(--s-2); margin-top: var(--s-1); }
+.meter-row .ml { font-size: var(--t-small); color: var(--gris-texte); }
+.meter-row .ml b { color: var(--blanc); }
+.meter-row .mv { font-size: var(--t-h2); font-weight: 700; color: var(--orange); text-align: right; }
+
+/* ===========================================
+   S10 — PILIERS (tableau éditorial)
+   =========================================== */
+.pillars { display: flex; flex-direction: column; gap: var(--s-1); }
+.pillar {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: var(--s-3);
+    background: var(--gris-surface);
+    border: 1px solid var(--gris-bord);
+    border-radius: var(--radius);
+    padding: var(--s-2) var(--s-3);
+    align-items: center;
+}
+.pillar .ph .cat { display: block; color: var(--orange); font-weight: 700; font-size: var(--t-small); text-transform: uppercase; letter-spacing: 0.12em; }
+.pillar .ph h3 { font-size: var(--t-h2); font-weight: 700; margin-top: 6px; }
+.pillar .ph p { color: var(--gris-texte); font-size: var(--t-small); margin-top: 4px; }
+.pillar .ex { color: var(--gris-texte); font-size: var(--t-small); line-height: 1.65; }
+.pillar .ex b { color: var(--blanc); }
+
+/* ===========================================
+   S11 — FRÉQUENCE & VOLUME (compteurs)
+   =========================================== */
+.stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--s-2);
+    margin-top: var(--s-2);
+}
+
+/* ===========================================
+   S12 — DÉROULÉ (timeline)
+   =========================================== */
+.timeline { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-2); margin-top: var(--s-2); }
+.timeline::before {
+    content: '';
+    position: absolute;
+    top: 10px; left: 0; right: 0;
+    height: 2px;
+    background: var(--gris-bord);
+}
+.phase { position: relative; padding-top: var(--s-2); }
+.phase::before {
+    content: '';
+    position: absolute;
+    top: 2px; left: 0;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--orange);
+}
+.phase .m { color: var(--orange); font-weight: 700; font-size: var(--t-small); letter-spacing: 0.1em; text-transform: uppercase; }
+.phase h3 { font-size: var(--t-h2); font-weight: 700; margin: 8px 0; }
+.phase p { color: var(--gris-texte); font-size: var(--t-small); line-height: 1.55; }
+
+/* ===========================================
+   S13 — BUDGET
+   =========================================== */
+.budget-hero { display: flex; align-items: baseline; gap: var(--s-2); flex-wrap: wrap; }
+.budget-hero .amount {
+    font-size: 116px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--orange);
+    line-height: 1;
+}
+.budget-hero .unit { font-size: var(--t-h2); font-weight: 700; color: var(--blanc); }
+.budget-sub { color: var(--gris-texte); font-size: var(--t-body); margin-top: var(--s-1); }
+.budget-sub b { color: var(--blanc); }
+
+/* ===========================================
+   S15 — PROCHAINES ÉTAPES + CLOSING
+   =========================================== */
+.next { counter-reset: s; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-2); margin-bottom: var(--s-3); }
+.nstep {
+    counter-increment: s;
+    background: var(--gris-surface);
+    border: 1px solid var(--gris-bord);
+    border-radius: var(--radius);
+    padding: var(--s-2) var(--s-3);
+}
+.nstep::before {
+    content: counter(s);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: var(--orange);
+    color: var(--noir);
+    font-weight: 700;
+    font-size: var(--t-body);
+    margin-bottom: var(--s-1);
+}
+.nstep b { display: block; font-size: var(--t-body); margin-bottom: 6px; }
+.nstep p { color: var(--gris-texte); font-size: var(--t-small); line-height: 1.5; }
+.closing-quote {
+    font-size: 56px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    max-width: 30ch;
+}
+.closing-quote em { font-style: normal; color: var(--orange); }
+
+/* ===========================================
+   NAVIGATION (hors scène)
+   =========================================== */
+.deck-controls { display: flex; gap: 9px; }
+.dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--gris-bord);
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.15s;
+    padding: 0;
+}
+.dot.on { background: var(--orange); transform: scale(1.3); }
+
+/* ===========================================
+   ÉDITION INLINE (coin haut-gauche ou touche E)
+   =========================================== */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+    position: fixed; top: 18px; left: 18px;
+    z-index: 10001;
+    background: var(--gris-surface);
+    color: var(--blanc);
+    border: 1px solid var(--gris-bord);
+    border-radius: 999px;
+    font-family: var(--font);
+    font-weight: 700;
+    font-size: 14px;
+    padding: 9px 18px;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--orange); color: var(--noir); border-color: var(--orange); }
+body.editing [contenteditable="true"] { outline: 2px dashed var(--orange); outline-offset: 4px; }
+</style>
+</head>
+<body>
+
+<div class="deck-progress" id="deckProgress"></div>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- ============ S1 : TITRE ============ -->
+<section class="slide s-title glow active" aria-label="Titre">
+    <div class="inner">
+        <p class="eyebrow reveal d1">Proposition interne · Dispositif sur 6 mois</p>
+        <h1 class="reveal d2">Projet de création de contenu vidéo <em>stratégique</em></h1>
+        <p class="sub reveal d3"><strong>Orange Business Senegal</strong> — un dispositif 100 % vidéo pour rendre visible la valeur de nos solutions auprès des décideurs, avec la cybersécurité en priorité.</p>
+        <p class="author reveal d4">Présenté par <b>Fatou Faye</b></p>
+        <div class="accent-bar" aria-hidden="true"></div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">01 / 15</div>
+</section>
+
+<!-- ============ S2 : RÉSUMÉ EXÉCUTIF ============ -->
+<section class="slide" aria-label="Résumé exécutif">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">01</span><h2>Résumé exécutif</h2></div>
+        <p class="lead reveal d2">Nos solutions transforment le quotidien des PME/PMI, des grandes entreprises et de l'État — mais sur le terrain digital, leur valeur reste <b>largement invisible</b> pour les décideurs. C'est particulièrement vrai pour la <b>cybersécurité</b>, notre offre la plus stratégique et la moins comprise du marché.</p>
+        <div class="formats">
+            <div class="card reveal d3">
+                <span class="cat">Format 1 · mensuel</span>
+                <h3>« OBS Talks »</h3>
+                <p>Un podcast format long avec les chefs de produits et supports : pédagogie, cas concrets, vision.</p>
+            </div>
+            <div class="card reveal d4">
+                <span class="cat">Format 2 · 3 par mois</span>
+                <h3>Les shorts</h3>
+                <p>Des vidéos courtes croisant 3 piliers éditoriaux (éducatif, storytelling, commercial) et nos 4 catégories de produits — priorité cybersécurité.</p>
+            </div>
+        </div>
+        <div class="axes reveal d5">
+            <span class="badge">Digital</span>
+            <span class="badge">Visibilité</span>
+            <span class="badge">Commercial</span>
+            <span class="badge">Chiffre d'affaires</span>
+            <span class="badge ghost">Un impact mesurable sur quatre plans</span>
+        </div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">02 / 15</div>
+</section>
+
+<!-- ============ S3 : CONTEXTE ============ -->
+<section class="slide" aria-label="Contexte et enjeux">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">02</span><h2>Le constat</h2></div>
+        <p class="lead reveal d2">Les décideurs sénégalais — dirigeants de PME, DSI, responsables publics — s'informent, comparent et se forgent une opinion <b>avant tout contact commercial</b>, sur les plateformes sociales.</p>
+        <div class="platforms reveal d3">
+            <span class="badge ghost">LinkedIn</span>
+            <span class="badge ghost">Facebook</span>
+            <span class="badge ghost">YouTube</span>
+            <span class="badge ghost">Instagram</span>
+            <span class="badge ghost">TikTok</span>
+        </div>
+        <p class="lead reveal d4" style="margin-bottom: var(--s-2)">Dans le B2B tech et télécom, la décision d'achat est longue, technique et impliquante. Une entreprise ne confie pas sa cybersécurité sur la base d'une publicité. Elle agit quand elle :</p>
+        <div class="steps3">
+            <div class="step reveal d4"><span class="k">1</span><h3>Comprend</h3><p>la solution et ce qu'elle change concrètement</p></div>
+            <div class="arrow reveal d5">→</div>
+            <div class="step reveal d5"><span class="k">2</span><h3>Fait confiance</h3><p>à la marque et à ses experts</p></div>
+            <div class="arrow reveal d6">→</div>
+            <div class="step reveal d6"><span class="k">3</span><h3>Se projette</h3><p>dans les résultats pour sa propre activité</p></div>
+        </div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">03 / 15</div>
+</section>
+
+<!-- ============ S4 : ENJEU CYBERSÉCURITÉ ============ -->
+<section class="slide s-statement" aria-label="Enjeu cybersécurité">
+    <div class="inner">
+        <p class="eyebrow reveal d1">L'enjeu cybersécurité</p>
+        <h2 class="big reveal d2">Le marché de la cybersécurité est un marché <em>d'éducation</em> avant d'être un marché de vente.</h2>
+        <div class="facts">
+            <div class="card reveal d3">
+                <span class="cat">La menace</span>
+                <p>La menace cyber explose en Afrique de l'Ouest : rançongiciels, fraudes, fuites de données — entreprises comme administrations.</p>
+            </div>
+            <div class="card reveal d4">
+                <span class="cat">Le marché</span>
+                <p>La majorité des PME sénégalaises n'a ni protection structurée, ni conscience réelle de son exposition. Celui qui éduque le marché est celui qui le capte.</p>
+            </div>
+            <div class="card reveal d5">
+                <span class="cat">Notre position</span>
+                <p>OBS dispose de l'offre — protection des données, audit, licences, Data Center souverain. <b style="color: var(--blanc)">Il lui manque la voix.</b></p>
+            </div>
+        </div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">04 / 15</div>
+</section>
+
+<!-- ============ S5 : L'OPPORTUNITÉ ============ -->
+<section class="slide" aria-label="Opportunité">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">02</span><h2>L'opportunité vidéo</h2></div>
+        <p class="lead reveal d2">La vidéo est le seul format qui travaille <b>toutes les dimensions de la décision B2B</b> simultanément :</p>
+        <div class="facts" style="margin-top: 0; margin-bottom: var(--s-3)">
+            <div class="card reveal d3">
+                <span class="cat">Éducatif</span>
+                <h3>Fait comprendre</h3>
+                <p>Lève les freins techniques et budgétaires.</p>
+            </div>
+            <div class="card reveal d4">
+                <span class="cat">Storytelling</span>
+                <h3>Fait confiance</h3>
+                <p>Humanise la marque et prouve par l'exemple.</p>
+            </div>
+            <div class="card reveal d5">
+                <span class="cat">Commercial</span>
+                <h3>Fait agir</h3>
+                <p>Transforme l'intérêt en prise de contact.</p>
+            </div>
+        </div>
+        <div class="note reveal d6">Peu d'acteurs B2B au Sénégal exploitent la vidéo de façon structurée, et <b>aucun n'a installé de podcast d'expertise incarné par ses propres équipes</b>. Occuper ce territoire en premier, c'est en faire un avantage concurrentiel durable.</div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">05 / 15</div>
+</section>
+
+<!-- ============ S6 : OBJECTIFS ============ -->
+<section class="slide" aria-label="Objectifs">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">03</span><h2>Quatre axes d'impact</h2></div>
+        <p class="lead reveal d2">Le dispositif est piloté sur quatre plans, du digital jusqu'au chiffre d'affaires.</p>
+        <div class="grid4">
+            <div class="card reveal d3">
+                <span class="cat">Digital</span>
+                <h3>Audience qualifiée</h3>
+                <p>Croissance des abonnés, engagement, portée organique, vues.</p>
+            </div>
+            <div class="card reveal d4">
+                <span class="cat">Visibilité</span>
+                <h3>Référence tech B2B</h3>
+                <p>Part de voix, mentions, reprises des épisodes OBS Talks — en particulier sur la cybersécurité.</p>
+            </div>
+            <div class="card reveal d5">
+                <span class="cat">Commercial</span>
+                <h3>Pipeline alimenté</h3>
+                <p>Leads générés, demandes de devis et d'audit, clics vers les pages produits.</p>
+            </div>
+            <div class="card reveal d6">
+                <span class="cat">Chiffre d'affaires</span>
+                <h3>Revenus traçables</h3>
+                <p>Opportunités attribuées au contenu, conversion lead → client.</p>
+            </div>
+        </div>
+        <div class="note reveal d6">Des <b>objectifs chiffrés précis</b> seront fixés lors du cadrage, sur la base des données actuelles de nos canaux.</div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">06 / 15</div>
+</section>
+
+<!-- ============ S7 : 4 CATÉGORIES DE PRODUITS ============ -->
+<section class="slide" aria-label="Catégories de produits">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">04</span><h2>Nos 4 gammes au cœur du contenu</h2></div>
+        <div class="grid4" style="margin-top: var(--s-2)">
+            <div class="card reveal d2" style="border-color: var(--orange)">
+                <span class="cat">Cybersécurité · priorité</span>
+                <ul>
+                    <li><b>Pack de protection</b> de données</li>
+                    <li><b>Audit</b> de cybersécurité</li>
+                    <li><b>Licences</b> Microsoft 365, Fortinet…</li>
+                    <li><b>Cloud &amp; stockage</b> — Data Center souverain au Sénégal</li>
+                </ul>
+            </div>
+            <div class="card reveal d3">
+                <span class="cat">Mobile · gamme Teranga</span>
+                <ul>
+                    <li><b>Formules Teranga</b> — connexions et appels sur numéros dédiés</li>
+                    <li><b>Empreinte téléphone</b> — terminaux payables par tranches</li>
+                    <li><b>Appels à l'international</b></li>
+                </ul>
+            </div>
+            <div class="card reveal d4">
+                <span class="cat">Connectivité</span>
+                <ul>
+                    <li><b>Fibre optique</b> et <b>Box FTTH</b></li>
+                    <li><b>Liaison satellite</b></li>
+                    <li><b>Flybox 4G / 5G</b></li>
+                    <li><b>Liaison Spéciale</b> — le très haut débit entreprises</li>
+                </ul>
+            </div>
+            <div class="card reveal d5">
+                <span class="cat">Orange Money</span>
+                <ul>
+                    <li><b>Paiement Marchand</b> — encaissement par terminal, sans manipulation d'argent</li>
+                    <li><b>Paiement Pro</b> — paiements en masse et en express pour l'État, entreprises, ONG</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">07 / 15</div>
+</section>
+
+<!-- ============ S8 : FOCUS CYBERSÉCURITÉ ============ -->
+<section class="slide" aria-label="Focus cybersécurité">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">05</span><h2>Cybersécurité : le fil rouge</h2></div>
+        <div class="reasons" style="margin-top: var(--s-2)">
+            <div class="reason reveal d2"><b>L'éducation crée la demande</b><p>Chaque entreprise consciente de son exposition devient un prospect pour l'audit, le pack de protection et les licences.</p></div>
+            <div class="reason reveal d3"><b>L'offre à plus forte valeur</b><p>Le Data Center souverain et l'accompagnement expert nous différencient de tous les revendeurs de licences.</p></div>
+            <div class="reason reveal d4"><b>Une actualité permanente</b><p>Chaque attaque médiatisée est une opportunité éditoriale pour rappeler nos solutions.</p></div>
+        </div>
+        <div class="meter-row reveal d5">
+            <span class="ml"><b>2 épisodes OBS Talks</b> sur 6 dédiés à la cybersécurité</span>
+            <div class="meter" style="--meter-value: 33.3%"><i></i></div>
+            <span class="mv">2 / 6</span>
+        </div>
+        <div class="meter-row reveal d6">
+            <span class="ml"><b>≈ 6 shorts</b> cybersécurité sur 18</span>
+            <div class="meter" style="--meter-value: 33.3%"><i></i></div>
+            <span class="mv">6 / 18</span>
+        </div>
+        <div class="note reveal d6" style="margin-top: var(--s-2)">Près d'<b>un tiers du volume total</b> consacré à la cybersécurité sur les 6 mois.</div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">08 / 15</div>
+</section>
+
+<!-- ============ S9 : OBS TALKS ============ -->
+<section class="slide" aria-label="OBS Talks">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">06</span><h2>Format 1 — « OBS Talks »</h2></div>
+        <p class="lead reveal d2">Un talk format long qui invite chaque mois un <b>chef de produits ou supports</b> — Cybersécurité, Mobile, Connectivité, Orange Money, en rotation. L'invité clarifie les sujets de sa gamme, répond aux vraies questions des entreprises, et l'émission ouvre sur les grandes thématiques tech.</p>
+        <div class="grid4">
+            <div class="card reveal d3"><span class="cat">Positionnement</span><p><b style="color: var(--blanc)">Leader d'opinion</b> tech au Sénégal.</p></div>
+            <div class="card reveal d4"><span class="cat">Incarnation</span><p>Nos experts deviennent des <b style="color: var(--blanc)">visages connus</b> du marché.</p></div>
+            <div class="card reveal d5"><span class="cat">Profondeur</span><p>Pédagogie, cas concrets, vision — ce que les formats courts ne permettent pas.</p></div>
+            <div class="card reveal d6"><span class="cat">Rendement</span><p>Un seul enregistrement génère du <b style="color: var(--blanc)">contenu dérivé pour tout le mois</b>.</p></div>
+        </div>
+        <div class="axes reveal d6" style="margin-top: var(--s-2)">
+            <span class="badge">YouTube · épisode intégral</span>
+            <span class="badge">LinkedIn · épisode &amp; moments forts</span>
+            <span class="badge">Instagram · extraits courts</span>
+        </div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">09 / 15</div>
+</section>
+
+<!-- ============ S10 : LES 3 SHORTS ============ -->
+<section class="slide" aria-label="Les shorts">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">06</span><h2>Format 2 — les 3 shorts mensuels</h2></div>
+        <p class="lead reveal d2" style="margin-bottom: var(--s-2)">Trois vidéos courtes indépendantes : <b>3 piliers éditoriaux × 4 catégories de produits</b>, déclinées aux codes de chaque plateforme — TikTok, Instagram, LinkedIn, Facebook.</p>
+        <div class="pillars">
+            <div class="pillar reveal d3">
+                <div class="ph"><span class="cat">Éducatif</span><h3>Faire comprendre</h3><p>Attirer et qualifier l'audience</p></div>
+                <p class="ex"><b>« Les 5 signes que votre entreprise est une cible facile »</b> · « C'est quoi la Liaison Spéciale, concrètement ? » · « Empreinte téléphone : équipez vos équipes sans plomber la trésorerie »</p>
+            </div>
+            <div class="pillar reveal d4">
+                <div class="ph"><span class="cat">Storytelling</span><h3>Faire confiance</h3><p>Humaniser et prouver par l'exemple</p></div>
+                <p class="ex"><b>Une journée avec un expert cybersécurité</b> · Un commerçant raconte son passage au Paiement Marchand · Coulisses d'une installation fibre</p>
+            </div>
+            <div class="pillar reveal d5">
+                <div class="ph"><span class="cat">Commercial</span><h3>Faire agir</h3><p>Convertir l'intérêt en action</p></div>
+                <p class="ex"><b>« Demandez votre audit cybersécurité »</b> · Démo du terminal Paiement Marchand en 30 secondes · Présentation des formules Teranga</p>
+            </div>
+        </div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">10 / 15</div>
+</section>
+
+<!-- ============ S11 : FRÉQUENCE & VOLUME ============ -->
+<section class="slide" aria-label="Fréquence et volume">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">07</span><h2>Fréquence &amp; volume</h2></div>
+        <p class="lead reveal d2">Le podcast installe la <b>profondeur et la crédibilité</b> ; les shorts assurent la <b>présence continue</b>. Un calendrier éditorial mensuel est aligné sur les priorités commerciales du moment.</p>
+        <div class="stats-row">
+            <div class="stat reveal d3"><div class="n" data-count="4">0</div><div class="l"><b>vidéos / mois</b><br>1 podcast + 3 shorts</div></div>
+            <div class="stat reveal d4"><div class="n" data-count="6">0</div><div class="l"><b>épisodes OBS Talks</b><br>dont 2 cybersécurité</div></div>
+            <div class="stat reveal d5"><div class="n" data-count="18">0</div><div class="l"><b>shorts indépendants</b><br>dont ≈ 6 cybersécurité</div></div>
+            <div class="stat reveal d6"><div class="n" data-count="24">0</div><div class="l"><b>contenus en 6 mois</b><br>chaque gamme traitée au moins une fois en podcast</div></div>
+        </div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">11 / 15</div>
+</section>
+
+<!-- ============ S12 : DÉROULÉ 6 MOIS ============ -->
+<section class="slide" aria-label="Déroulé sur 6 mois">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">08</span><h2>Déroulé sur 6 mois</h2></div>
+        <div class="timeline">
+            <div class="phase reveal d2">
+                <span class="m">Mois 1</span>
+                <h3>Fondations &amp; lancement</h3>
+                <p>Cadrage éditorial, identité du podcast (habillage, générique, plateau), épisode 1 consacré à la cybersécurité, premiers shorts.</p>
+            </div>
+            <div class="phase reveal d3">
+                <span class="m">Mois 2–3</span>
+                <h3>Installation du rythme</h3>
+                <p>1 épisode + 3 shorts par mois, rotation des gammes, montée de l'audience, premiers enseignements sur les formats qui performent.</p>
+            </div>
+            <div class="phase reveal d4">
+                <span class="m">Mois 4–5</span>
+                <h3>Optimisation</h3>
+                <p>Analyse des performances, renforcement des angles qui génèrent demandes entrantes, intensification des appels à l'action, 2ᵉ épisode cybersécurité.</p>
+            </div>
+            <div class="phase reveal d5">
+                <span class="m">Mois 6</span>
+                <h3>Bilan &amp; projection</h3>
+                <p>Bilan sur les quatre axes, capitalisation sur la bibliothèque créée, recommandations et feuille de route pour la suite.</p>
+            </div>
+        </div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">12 / 15</div>
+</section>
+
+<!-- ============ S13 : BUDGET ============ -->
+<section class="slide" aria-label="Budget prévisionnel">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">09</span><h2>Budget prévisionnel</h2></div>
+        <div class="budget-hero reveal d2">
+            <span class="amount">1,1 – 1,4 M</span>
+            <span class="unit">FCFA / mois</span>
+        </div>
+        <p class="budget-sub reveal d3">soit un investissement global de <b>6,6 M à 8,4 M FCFA sur 6 mois</b> — conditions préférentielles de premier partenariat, à sécuriser par un engagement ferme.</p>
+        <div class="grid2" style="margin-top: var(--s-3)">
+            <div class="card reveal d4">
+                <span class="cat">Le budget mensuel couvre</span>
+                <ul>
+                    <li><b>1 épisode OBS Talks</b> — plateau fourni, captation multi-caméras, son, lumière, montage, extraits</li>
+                    <li><b>3 shorts</b> — écriture, tournage, montage, motion design</li>
+                    <li><b>Déclinaison multi-plateformes</b> de tous les contenus</li>
+                    <li><b>Direction éditoriale</b> et coordination avec les chefs de produits</li>
+                </ul>
+            </div>
+            <div class="card reveal d5">
+                <span class="cat">Cadrage du périmètre</span>
+                <ul>
+                    <li>Engagement de <b>6 mois</b>, facturation mensuelle</li>
+                    <li>Validation encadrée : <b>2 allers-retours max</b> par contenu</li>
+                    <li>Toute prestation additionnelle sur <b>devis complémentaire</b></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">13 / 15</div>
+</section>
+
+<!-- ============ S14 : CE QUE LE PROJET APPORTE ============ -->
+<section class="slide" aria-label="Bénéfices">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">10</span><h2>Ce que le projet apporte à OBS</h2></div>
+        <div class="grid2" style="margin-top: var(--s-2)">
+            <div class="card reveal d2">
+                <span class="cat">Territoire</span>
+                <h3>Être la référence, en premier</h3>
+                <p>Aucun acteur B2B au Sénégal n'a de podcast d'expertise incarné ni de présence vidéo structurée. Le premier installé devient la référence.</p>
+            </div>
+            <div class="card reveal d3">
+                <span class="cat">Business</span>
+                <h3>Un levier direct sur la cybersécurité</h3>
+                <p>Éduquer le marché crée la demande pour nos audits, packs, licences et notre Data Center — un segment à forte valeur, en pleine croissance.</p>
+            </div>
+            <div class="card reveal d4">
+                <span class="cat">Marque</span>
+                <h3>Une marque incarnée</h3>
+                <p>Nos chefs de produits deviennent des visages connus des décideurs — le travail des équipes commerciales s'en trouve facilité.</p>
+            </div>
+            <div class="card reveal d5">
+                <span class="cat">Capital</span>
+                <h3>Un investissement capitalisable</h3>
+                <p>Budget cadré, périmètre verrouillé, et à l'issue : une bibliothèque de <b style="color: var(--blanc)">24 contenus réutilisables</b> (salons, rendez-vous, site web, campagnes).</p>
+            </div>
+        </div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">14 / 15</div>
+</section>
+
+<!-- ============ S15 : PROCHAINES ÉTAPES ============ -->
+<section class="slide glow" aria-label="Prochaines étapes">
+    <div class="inner">
+        <div class="sec-head reveal d1"><span class="sec-num">11</span><h2>Prochaines étapes</h2></div>
+        <div class="next" style="margin-top: var(--s-2)">
+            <div class="nstep reveal d2"><b>Validation</b><p>du projet et du budget par la direction</p></div>
+            <div class="nstep reveal d3"><b>Contractualisation</b><p>sélection du prestataire de production sur 6 mois</p></div>
+            <div class="nstep reveal d4"><b>Cadrage éditorial</b><p>calendrier des épisodes avec les chefs de produits, priorités du semestre</p></div>
+            <div class="nstep reveal d5"><b>Lancement</b><p>premier épisode (cybersécurité) et premiers shorts sous 4 semaines après validation</p></div>
+        </div>
+        <p class="closing-quote reveal d6">«&nbsp;Le contenu qui fait comprendre, qui fait confiance, et qui fait <em>vendre</em>.&nbsp;»</p>
+        <div class="accent-bar" aria-hidden="true" style="margin-top: var(--s-3)"></div>
+    </div>
+    <div class="chrome-brand">Orange Business <span>Senegal</span></div>
+    <div class="chrome-num">15 / 15</div>
+</section>
+
+</main>
+</div>
+
+<!-- Navigation par points (hors scène) -->
+<nav class="deck-controls" id="deckDots" aria-label="Navigation des slides"></nav>
+
+<!-- Édition inline -->
+<div class="edit-hotzone" id="editHotzone" aria-hidden="true"></div>
+<button class="edit-toggle" id="editToggle" title="Mode édition (E)" type="button">✏️ Éditer</button>
+
+<script>
+/* ===========================================
+   CONTRÔLEUR DE PRÉSENTATION
+   Scène fixe 1920×1080 mise à l'échelle uniforme :
+   même rendu sur ordinateur, tablette et mobile.
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.stage = document.getElementById('deckStage');
+        this.dotsWrap = document.getElementById('deckDots');
+        this.progress = document.getElementById('deckProgress');
+        this.current = 0;
+        this.wheelLock = false;
+        this.counted = new Set();
+        this.buildDots();
+        this.setupStageScale();
+        this.setupKeyboardNav();
+        this.setupWheelNav();
+        this.setupTouchNav();
+        this.show(0);
+    }
+
+    /* Mise à l'échelle uniforme (letterbox si besoin, jamais de reflow) */
+    setupStageScale() {
+        const scale = () => {
+            const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * f) / 2;
+            const y = (window.innerHeight - 1080 * f) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+        };
+        scale();
+        window.addEventListener('resize', scale);
+    }
+
+    buildDots() {
+        this.slides.forEach((_, i) => {
+            const d = document.createElement('button');
+            d.className = 'dot';
+            d.type = 'button';
+            d.setAttribute('aria-label', 'Slide ' + (i + 1));
+            d.addEventListener('click', () => this.show(i));
+            this.dotsWrap.appendChild(d);
+        });
+    }
+
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            if (e.target.getAttribute && e.target.getAttribute('contenteditable')) return;
+            if (['ArrowRight', 'ArrowDown', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); this.next(); }
+            if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); this.prev(); }
+            if (e.key === 'Home') this.show(0);
+            if (e.key === 'End') this.show(this.slides.length - 1);
+        });
+    }
+
+    setupWheelNav() {
+        document.addEventListener('wheel', (e) => {
+            if (this.wheelLock || document.body.classList.contains('editing')) return;
+            if (Math.abs(e.deltaY) < 20) return;
+            this.wheelLock = true;
+            setTimeout(() => { this.wheelLock = false; }, 650);
+            e.deltaY > 0 ? this.next() : this.prev();
+        }, { passive: true });
+    }
+
+    setupTouchNav() {
+        let x0 = null;
+        document.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+            if (x0 === null) return;
+            const dx = e.changedTouches[0].clientX - x0;
+            if (Math.abs(dx) > 50) dx < 0 ? this.next() : this.prev();
+            x0 = null;
+        }, { passive: true });
+    }
+
+    next() { this.show(this.current + 1); }
+    prev() { this.show(this.current - 1); }
+
+    show(i) {
+        this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+        this.slides.forEach((s, j) => {
+            s.classList.toggle('active', j === this.current);
+            s.classList.toggle('visible', j === this.current);
+        });
+        Array.from(this.dotsWrap.children).forEach((d, j) =>
+            d.classList.toggle('on', j === this.current));
+        this.progress.style.width = ((this.current + 1) / this.slides.length * 100) + '%';
+        this.runCounters(this.slides[this.current]);
+    }
+
+    /* Compteurs animés : les grands chiffres montent à leur valeur
+       la première fois que leur slide devient visible. */
+    runCounters(slide) {
+        slide.querySelectorAll('[data-count]').forEach((el) => {
+            if (this.counted.has(el)) return;
+            this.counted.add(el);
+            const target = parseInt(el.getAttribute('data-count'), 10);
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (reduced) { el.textContent = target; return; }
+            const t0 = performance.now(), dur = 1100;
+            const tick = (t) => {
+                const p = Math.min((t - t0) / dur, 1);
+                const eased = 1 - Math.pow(1 - p, 3);
+                el.textContent = Math.round(target * eased);
+                if (p < 1) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        });
+    }
+}
+const deck = new SlidePresentation();
+
+/* ===========================================
+   ÉDITION INLINE
+   Survol du coin haut-gauche ou touche E ;
+   cliquez un texte pour l'éditer, Ctrl+S télécharge.
+   =========================================== */
+const editor = {
+    isActive: false,
+    toggle() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        editToggle.classList.toggle('active', this.isActive);
+        editToggle.textContent = this.isActive ? '✔ Terminer' : '✏️ Éditer';
+        document.querySelectorAll('h1, h2, h3, p, li, .badge, .stat .l, .stat .n')
+            .forEach(el => el.setAttribute('contenteditable', this.isActive ? 'true' : 'false'));
+        if (!this.isActive) this.persist();
+    },
+    persist() {
+        try {
+            localStorage.setItem('obs-video-deck', document.querySelector('.deck-stage').innerHTML);
+        } catch (e) {}
+    },
+    save() {
+        this.persist();
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+        const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'index.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+};
+
+const editToggle = document.getElementById('editToggle');
+const hotzone = document.getElementById('editHotzone');
+let hideTimeout = null;
+
+editToggle.addEventListener('click', () => editor.toggle());
+hotzone.addEventListener('click', () => editor.toggle());
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => {
+    hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400);
+});
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => {
+    hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400);
+});
+document.addEventListener('keydown', (e) => {
+    if ((e.key === 'e' || e.key === 'E') && !(e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true')) editor.toggle();
+    if ((e.ctrlKey || e.metaKey) && e.key === 's' && editor.isActive) { e.preventDefault(); editor.save(); }
+});
+</script>
+</body>
+</html>
